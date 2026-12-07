@@ -32,6 +32,7 @@ import { DeviceFs } from './DeviceFs';
 import { saveEditor } from './lib/saveEditor';
 import { dirname, join } from './lib/devicePath';
 import { findCycle } from './lib/findCycle';
+import { safeStringify, type DroppedValue } from './lib/safeStringify';
 
 const models = createModels();
 
@@ -376,10 +377,12 @@ export function App() {
       onConversationChange={(history, entries) => {
         const snapshot = { history, entries };
         let serialized: string;
+        let dropped: DroppedValue[];
         try {
-          serialized = JSON.stringify(snapshot);
+          ({ json: serialized, dropped } = safeStringify(snapshot));
         } catch (err) {
-          // Persistence is best-effort: skip this turn rather than crashing
+          // Last resort for throws safeStringify does not handle (getters,
+          // toJSON). Persistence is best-effort: skip this turn rather than crashing
           // the inner ConversationErrorBoundary into a remount. Log enough to
           // root-cause the offending field — see #167.
           const hit = findCycle(snapshot);
@@ -393,6 +396,17 @@ export function App() {
             console.error('[cobweb] No cycle detected by walker. Snapshot:', snapshot);
           }
           return;
+        }
+        if (dropped.length > 0) {
+          const shown = dropped
+            .slice(0, 5)
+            .map((d) => `${d.path} (${d.kind})`)
+            .join(', ');
+          const more = dropped.length > 5 ? ` (and ${dropped.length - 5} more)` : '';
+          console.warn(
+            `[cobweb] Conversation persisted with placeholders (see #167): ${shown}${more}`,
+            snapshot,
+          );
         }
         localStorage.setItem('cobweb:conversation', serialized);
       }}
