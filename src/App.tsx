@@ -32,7 +32,7 @@ import { DeviceFs } from './DeviceFs';
 import { saveEditor } from './lib/saveEditor';
 import { dirname, join } from './lib/devicePath';
 import { findCycle } from './lib/findCycle';
-import { safeStringify, type DroppedValue } from './lib/safeStringify';
+import { safeStringify } from './lib/safeStringify';
 
 const models = createModels();
 
@@ -377,36 +377,46 @@ export function App() {
       onConversationChange={(history, entries) => {
         const snapshot = { history, entries };
         let serialized: string;
-        let dropped: DroppedValue[];
         try {
-          ({ json: serialized, dropped } = safeStringify(snapshot));
-        } catch (err) {
-          // Last resort for throws safeStringify does not handle (getters,
-          // toJSON). Persistence is best-effort: skip this turn rather than crashing
-          // the inner ConversationErrorBoundary into a remount. Log enough to
-          // root-cause the offending field — see #167.
-          const hit = findCycle(snapshot);
-          console.error('[cobweb] Failed to persist conversation:', err);
-          if (hit) {
-            console.error(
-              `[cobweb] Cycle at "${hit.path}" (constructor: ${hit.constructor}). Snapshot:`,
+          // Native first: normal turns keep byte-identical output. Only a turn
+          // that native serialization cannot handle is sanitized — see #167.
+          serialized = JSON.stringify(snapshot);
+        } catch (nativeErr) {
+          try {
+            const { json, dropped } = safeStringify(snapshot);
+            serialized = json;
+            const shown = dropped
+              .slice(0, 5)
+              .map((d) => `${d.path} (${d.kind})`)
+              .join(', ');
+            const more = dropped.length > 5 ? ` (and ${dropped.length - 5} more)` : '';
+            console.warn(
+              `[cobweb] Conversation persisted with placeholders (see #167): ${shown}${more}`,
+              nativeErr,
               snapshot,
             );
-          } else {
-            console.error('[cobweb] No cycle detected by walker. Snapshot:', snapshot);
+          } catch (err) {
+            // Last resort for throws safeStringify does not handle (getters,
+            // toJSON). Persistence is best-effort: skip this turn rather than
+            // crashing the inner ConversationErrorBoundary into a remount.
+            console.error('[cobweb] Failed to persist conversation:', err);
+            try {
+              const hit = findCycle(snapshot);
+              if (hit) {
+                console.error(
+                  `[cobweb] Cycle at "${hit.path}" (constructor: ${hit.constructor}). Snapshot:`,
+                  snapshot,
+                );
+              } else {
+                console.error('[cobweb] No cycle detected by walker. Snapshot:', snapshot);
+              }
+            } catch (diagErr) {
+              // findCycle re-reads every property, so a throwing getter can
+              // throw here too; diagnostics must never take down the callback.
+              console.error('[cobweb] Diagnostics also failed:', diagErr, snapshot);
+            }
+            return;
           }
-          return;
-        }
-        if (dropped.length > 0) {
-          const shown = dropped
-            .slice(0, 5)
-            .map((d) => `${d.path} (${d.kind})`)
-            .join(', ');
-          const more = dropped.length > 5 ? ` (and ${dropped.length - 5} more)` : '';
-          console.warn(
-            `[cobweb] Conversation persisted with placeholders (see #167): ${shown}${more}`,
-            snapshot,
-          );
         }
         localStorage.setItem('cobweb:conversation', serialized);
       }}
