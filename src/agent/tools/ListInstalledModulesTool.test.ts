@@ -7,27 +7,9 @@ import type { ToolBindings } from '../wireTools';
 
 function makeBindings(overrides: Partial<ToolBindings> = {}): ToolBindings {
   return {
-    editor: {
-      getActiveFile: () => null,
-      getActiveFileContent: () => null,
-      getOpenFiles: () => [],
-      openFile: async () => {},
-      applyEdit: async () => {},
-      getCursor: () => null,
-      getSelection: () => null,
-    },
-    deviceFs: {
-      listFiles: async () => [],
-      readFile: async () => new Uint8Array(),
-      writeFile: async () => {},
-      deleteFile: async () => {},
-      renameFile: async () => {},
-      mkdir: async () => {},
-    },
     runCode: async () => ({ stdout: '', stderr: '' }),
-    fetchUrl: async () => '',
     ...overrides,
-  };
+  } as unknown as ToolBindings;
 }
 
 describe('ListInstalledModulesTool', () => {
@@ -47,6 +29,7 @@ describe('ListInstalledModulesTool', () => {
     expect(definition.parameters).toEqual({
       type: 'object',
       properties: {},
+      additionalProperties: false,
     });
   });
 
