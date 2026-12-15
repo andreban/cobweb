@@ -1,11 +1,11 @@
 // Copyright 2026 Andre Cipriani Bandarra
 // SPDX-License-Identifier: Apache-2.0
 
-import type { Tool, ToolCallContext, ToolDefinition } from '../Tool';
+import type { Tool, ToolContext, ToolDefinition } from '@mast-ai/core';
 import type { ToolBindings } from '../wireTools';
 
 /** How long the module-list probe may run before giving up. */
-const PROBE_TIMEOUT_MS = 5000;
+const PROBE_TIMEOUT_MS = 5_000;
 
 /**
  * Implements the `list_installed_modules` tool: reports which
@@ -15,8 +15,10 @@ const PROBE_TIMEOUT_MS = 5000;
  * Spec: docs/superpowers/specs/2026-07-07-docs-context-design.md
  * Section 1 (`list_installed_modules`).
  */
-export class ListInstalledModulesTool implements Tool {
-  constructor(private readonly getBindings: () => ToolBindings) {}
+export class ListInstalledModulesTool
+  implements Tool<Record<string, never>, string>
+{
+  constructor(private getBindings: () => ToolBindings) {}
 
   definition(): ToolDefinition {
     return {
@@ -27,22 +29,19 @@ export class ListInstalledModulesTool implements Tool {
         'presto, picographics, and neopixel. Call this before ' +
         'writing imports when you are unsure whether a module is ' +
         "available. Returns the raw output of help('modules').",
-      parameters: { type: 'object', properties: {} },
+      parameters: {
+        type: 'object',
+        properties: {},
+        additionalProperties: false,
+      },
       scope: 'read',
       requiresApproval: false,
     };
   }
 
-  async call(_args: unknown, ctx: ToolCallContext): Promise<string> {
-    let run: ReturnType<ToolBindings['runCode']>;
-    try {
-      run = this.getBindings().runCode("help('modules')");
-    } catch (error) {
-      if (error instanceof Error && error.message.includes('Not connected')) {
-        return 'Board not connected. Connect a board and try again.';
-      }
-      throw error;
-    }
+  async call(_args: unknown, ctx: ToolContext): Promise<string> {
+    const { runCode } = this.getBindings();
+    const run = runCode("help('modules')");
     // Race the run against a timeout and against abort, so a hung
     // board or a cancelled turn doesn't block the tool forever.
     let timer: ReturnType<typeof setTimeout> | undefined;
