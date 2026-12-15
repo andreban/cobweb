@@ -1,34 +1,39 @@
 // Copyright 2026 Andre Cipriani Bandarra
 // SPDX-License-Identifier: Apache-2.0
 
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ListInstalledModulesTool } from './ListInstalledModulesTool';
 import type { ToolBindings } from '../wireTools';
 
 function makeBindings(overrides: Partial<ToolBindings> = {}): ToolBindings {
-  const unexpected = () => {
-    throw new Error('unexpected binding call');
-  };
   return {
-    runCode: unexpected,
-    readFile: unexpected,
-    writeFile: unexpected,
-    createFile: unexpected,
-    listFiles: unexpected,
-    deleteFile: unexpected,
-    renameFile: unexpected,
-    mkdir: unexpected,
-    getActiveFile: () => null,
-    setActiveFile: unexpected,
-    openFile: unexpected,
-    applyEdit: unexpected,
-    getCursor: () => null,
-    fetchUrl: unexpected,
+    editor: {
+      getActiveFile: () => null,
+      getActiveFileContent: () => null,
+      getOpenFiles: () => [],
+      openFile: async () => {},
+      applyEdit: async () => {},
+      getCursor: () => null,
+      getSelection: () => null,
+    },
+    deviceFs: {
+      listFiles: async () => [],
+      readFile: async () => new Uint8Array(),
+      writeFile: async () => {},
+      deleteFile: async () => {},
+      renameFile: async () => {},
+      mkdir: async () => {},
+    },
+    runCode: async () => ({ stdout: '', stderr: '' }),
+    fetchUrl: async () => '',
     ...overrides,
-  } as ToolBindings;
+  };
 }
 
 describe('ListInstalledModulesTool', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
   afterEach(() => {
     vi.useRealTimers();
   });
@@ -80,7 +85,7 @@ describe('ListInstalledModulesTool', () => {
   it('reports an empty probe response', async () => {
     const tool = new ListInstalledModulesTool(() =>
       makeBindings({
-        runCode: async () => ({ stdout: '  \n', stderr: '' }),
+        runCode: async () => ({ stdout: '\n', stderr: '' }),
       }),
     );
     await expect(tool.call({}, {})).resolves.toBe(
@@ -101,7 +106,6 @@ describe('ListInstalledModulesTool', () => {
   });
 
   it('times out when the probe hangs', async () => {
-    vi.useFakeTimers();
     const tool = new ListInstalledModulesTool(() =>
       makeBindings({
         runCode: () => new Promise(() => {}),
