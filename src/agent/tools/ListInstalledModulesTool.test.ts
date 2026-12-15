@@ -7,9 +7,24 @@ import type { ToolBindings } from '../wireTools';
 
 function makeBindings(overrides: Partial<ToolBindings> = {}): ToolBindings {
   return {
+    getEditorContent: () => '',
+    getEditorOrigin: () => null,
+    getActiveFile: () => null,
+    getOpenFiles: () => [],
+    getCursor: () => null,
+    getSelection: () => null,
+    openFile: async () => {},
+    applyEdit: async () => {},
+    listFiles: async () => [],
+    readFile: async () => new Uint8Array(),
+    writeFile: async () => {},
+    deleteFile: async () => {},
+    renameFile: async () => {},
+    mkdir: async () => {},
     runCode: async () => ({ stdout: '', stderr: '' }),
+    fetchUrl: async () => '',
     ...overrides,
-  } as unknown as ToolBindings;
+  };
 }
 
 describe('ListInstalledModulesTool', () => {
