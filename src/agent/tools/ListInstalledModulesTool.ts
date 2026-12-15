@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { Tool, ToolCallContext, ToolDefinition } from '../Tool';
-import type { ToolBindings } from './wireTools';
+import type { ToolBindings } from '../wireTools';
 
 /** How long the module-list probe may run before giving up. */
 const PROBE_TIMEOUT_MS = 5000;
