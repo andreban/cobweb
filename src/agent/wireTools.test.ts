@@ -57,7 +57,7 @@ describe('wireTools', () => {
     const tools = new ToolRegistry();
     wireTools(tools, makeBindings());
     expect(() => wireTools(tools, makeBindings())).not.toThrow();
-    expect(tools.getTools()).toHaveLength(21);
+    expect(tools.getTools()).toHaveLength(22);
   });
 
   it('updates bindings on subsequent calls so tools see the latest callbacks', async () => {
