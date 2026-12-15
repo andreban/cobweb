@@ -35,6 +35,7 @@ describe('wireTools', () => {
       'fetch_url',
       'get_board_info',
       'list_device_files',
+      'list_installed_modules',
       'make_device_dir',
       'open_device_file_in_editor',
       'read_board_notes',
