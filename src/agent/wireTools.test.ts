@@ -35,6 +35,7 @@ describe('wireTools', () => {
       'fetch_url',
       'get_board_info',
       'list_device_files',
+      'list_installed_modules',
       'make_device_dir',
       'open_device_file_in_editor',
       'read_board_notes',
@@ -56,7 +57,7 @@ describe('wireTools', () => {
     const tools = new ToolRegistry();
     wireTools(tools, makeBindings());
     expect(() => wireTools(tools, makeBindings())).not.toThrow();
-    expect(tools.getTools()).toHaveLength(21);
+    expect(tools.getTools()).toHaveLength(22);
   });
 
   it('updates bindings on subsequent calls so tools see the latest callbacks', async () => {
