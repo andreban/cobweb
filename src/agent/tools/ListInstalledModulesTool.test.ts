@@ -8,21 +8,16 @@ import type { ToolBindings } from '../wireTools';
 function makeBindings(overrides: Partial<ToolBindings> = {}): ToolBindings {
   return {
     getEditorContent: () => '',
-    getEditorOrigin: () => null,
-    getActiveFile: () => null,
-    getOpenFiles: () => [],
-    getCursor: () => null,
-    getSelection: () => null,
-    openFile: async () => {},
-    applyEdit: async () => {},
-    listFiles: async () => [],
-    readFile: async () => new Uint8Array(),
-    writeFile: async () => {},
-    deleteFile: async () => {},
-    renameFile: async () => {},
-    mkdir: async () => {},
+    getEditorOrigin: () => ({ kind: 'untitled' }),
+    setEditorContent: () => {},
+    setOriginAndContent: () => {},
+    replaceEditorRange: () => {},
     runCode: async () => ({ stdout: '', stderr: '' }),
-    fetchUrl: async () => '',
+    getReplHistory: () => [],
+    onData: () => () => {},
+    deviceFs: null,
+    sendInterrupt: () => {},
+    boardIdentity: { status: 'disconnected' },
     ...overrides,
   };
 }
@@ -51,9 +46,7 @@ describe('ListInstalledModulesTool', () => {
   it("returns help('modules') output verbatim", async () => {
     const stdout = '__main__          builtins          gc\n';
     const runCode = vi.fn(async () => ({ stdout, stderr: '' }));
-    const tool = new ListInstalledModulesTool(() =>
-      makeBindings({ runCode }),
-    );
+    const tool = new ListInstalledModulesTool(() => makeBindings({ runCode }));
     await expect(tool.call({}, {})).resolves.toBe(stdout);
     expect(runCode).toHaveBeenCalledWith("help('modules')");
   });
@@ -64,7 +57,7 @@ describe('ListInstalledModulesTool', () => {
         runCode: async () => {
           throw new Error('Not connected');
         },
-      }),
+      })
     );
     await expect(tool.call({}, {})).resolves.toContain('Board not connected');
   });
@@ -73,22 +66,18 @@ describe('ListInstalledModulesTool', () => {
     const tool = new ListInstalledModulesTool(() =>
       makeBindings({
         runCode: async () => ({ stdout: '', stderr: 'Traceback: boom\n' }),
-      }),
+      })
     );
-    await expect(tool.call({}, {})).resolves.toBe(
-      'Module list unavailable: Traceback: boom',
-    );
+    await expect(tool.call({}, {})).resolves.toBe('Module list unavailable: Traceback: boom');
   });
 
   it('reports an empty probe response', async () => {
     const tool = new ListInstalledModulesTool(() =>
       makeBindings({
         runCode: async () => ({ stdout: '\n', stderr: '' }),
-      }),
+      })
     );
-    await expect(tool.call({}, {})).resolves.toBe(
-      'Module list unavailable: empty response.',
-    );
+    await expect(tool.call({}, {})).resolves.toBe('Module list unavailable: empty response.');
   });
 
   it('rejects when the call is aborted', async () => {
@@ -96,7 +85,7 @@ describe('ListInstalledModulesTool', () => {
     const tool = new ListInstalledModulesTool(() =>
       makeBindings({
         runCode: () => new Promise(() => {}),
-      }),
+      })
     );
     const result = tool.call({}, { signal: controller.signal });
     controller.abort();
@@ -107,12 +96,10 @@ describe('ListInstalledModulesTool', () => {
     const tool = new ListInstalledModulesTool(() =>
       makeBindings({
         runCode: () => new Promise(() => {}),
-      }),
+      })
     );
     const result = tool.call({}, {});
     await vi.advanceTimersByTimeAsync(5000);
-    await expect(result).resolves.toBe(
-      'Module list unavailable: probe timed out.',
-    );
+    await expect(result).resolves.toBe('Module list unavailable: probe timed out.');
   });
 });

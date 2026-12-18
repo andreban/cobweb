@@ -12,12 +12,9 @@ const PROBE_TIMEOUT_MS = 5_000;
  * MicroPython modules are available on the connected board by
  * running `help('modules')` on it and returning the raw output.
  *
- * Spec: docs/superpowers/specs/2026-07-07-docs-context-design.md
- * Section 1 (`list_installed_modules`).
+ * Spec: docs/docs-context/SPEC.md §1 (`list_installed_modules`).
  */
-export class ListInstalledModulesTool
-  implements Tool<Record<string, never>, string>
-{
+export class ListInstalledModulesTool implements Tool<Record<string, never>, string> {
   constructor(private getBindings: () => ToolBindings) {}
 
   definition(): ToolDefinition {
@@ -61,7 +58,7 @@ export class ListInstalledModulesTool
       outcome = await Promise.race([run, timeout, aborted]);
     } catch (error) {
       if (error instanceof Error && error.message.includes('Not connected')) {
-        return 'Board not connected. Connect a board and try again.';
+        return 'Board not connected. Connect a device to list its modules.';
       }
       throw error;
     } finally {
@@ -74,7 +71,7 @@ export class ListInstalledModulesTool
       return 'Module list unavailable: probe timed out.';
     }
     const { stdout, stderr } = outcome;
-    if (stderr) {
+    if (stderr.trim()) {
       return `Module list unavailable: ${stderr.trim()}`;
     }
     if (!stdout.trim()) {
